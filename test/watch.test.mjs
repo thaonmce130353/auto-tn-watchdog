@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { watch } from '../watch.mjs';
+import { watch, sendTest } from '../watch.mjs';
 
 const env = { ZALO_GROUP_BOT_TOKEN: 'tok', ZALO_OWNER_CHAT_ID: 'chat', CRON_REPORT_TOKEN: 'rep' };
 function fake(down) {
@@ -38,4 +38,13 @@ test('license server down: no down report (it cannot receive it), no messages wi
   const g = fake(new Set(['api.autotiennghich.online']));
   let t = await watch({}, {}, g.opts(0)); t = await watch(t, {}, g.opts(5 * M));
   assert.equal(g.sent.length, 0); assert.equal(t.api.down_since, 0);
+});
+
+test('manual test message: sent with secrets, "off" without, log never shows the token', async () => {
+  const f = fake(new Set());
+  const logs = [];
+  assert.equal(await sendTest(env, { fetch: f.opts(0).fetch, log: (l) => logs.push(l) }), 'sent');
+  assert.match(f.sent[0], /Tin thử/);
+  assert.equal(await sendTest({}, { fetch: f.opts(0).fetch, log: (l) => logs.push(l) }), 'off');
+  assert.deepEqual(logs, ['test message: sent', 'test message: off']);
 });

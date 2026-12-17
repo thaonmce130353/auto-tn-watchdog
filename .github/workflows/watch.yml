@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+    inputs:
+      send_test:
+        description: 'Gửi tin thử qua Zalo (kiểm tra token và id chat)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -29,6 +34,7 @@ jobs:
           ZALO_GROUP_BOT_TOKEN: ${{ secrets.ZALO_GROUP_BOT_TOKEN }}
           ZALO_OWNER_CHAT_ID: ${{ secrets.ZALO_OWNER_CHAT_ID }}
           CRON_REPORT_TOKEN: ${{ secrets.CRON_REPORT_TOKEN }}
+          SEND_TEST: ${{ inputs.send_test == true }}
       - uses: actions/cache/save@v4
         if: always()
         with:
