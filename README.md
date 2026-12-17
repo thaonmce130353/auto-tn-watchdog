@@ -12,4 +12,6 @@ Secrets (Settings → Secrets and variables → Actions):
 | `ZALO_OWNER_CHAT_ID` | your chat id, copied from the admin page, tab Thông báo → Zalo của bạn |
 | `CRON_REPORT_TOKEN` | same value as on auto-tn-server |
 
+To check that Zalo messages arrive: Actions → watch → Run workflow, tick **Gửi tin thử**. The run fails if Zalo did not take the message.
+
 `keepalive.yml` re-enables the schedule every month (GitHub pauses schedules after 60 days without activity). Tests: `node --test test/*.test.mjs`.

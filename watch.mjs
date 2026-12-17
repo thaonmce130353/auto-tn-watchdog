@@ -36,6 +36,13 @@ async function report(env, fetchFn, body) {
   catch (e) { /* không chặn lần chạy */ }
 }
 
+// Chạy tay với "Gửi tin thử" (workflow_dispatch): nhắn một tin thử cho chủ tool để chắc token và id chat đúng. Log chỉ in kết quả.
+export async function sendTest(env, { fetch: fetchFn = (u, i) => fetch(u, i), log = console.log } = {}) {
+  const out = await zalo(env, fetchFn, '🧪 Tin thử từ trình theo dõi GitHub: nếu một trang ngừng, bạn sẽ nhận tin như thế này.\n👉 ' + ADMIN);
+  log('test message: ' + out);
+  return out;
+}
+
 export async function watch(state, env, { fetch: fetchFn = (u, i) => fetch(u, i), now = () => Date.now(), log = console.log } = {}) {
   const t = now();
   for (const x of TARGETS) {
@@ -69,6 +76,7 @@ if (process.argv[1] && process.argv[1].endsWith('watch.mjs')) {
   const file = process.env.STATE_FILE || 'state/watch.json';
   let state = {};
   try { state = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch (e) { state = {}; }
+  if (process.env.SEND_TEST === 'true') { const out = await sendTest(process.env); if (out !== 'sent') process.exitCode = 1; }
   await watch(state, process.env);
   fs.mkdirSync(file.replace(/\/[^/]*$/, ''), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(state));
