@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { watch, sendTest } from '../watch.mjs';
+import { watch, sendTest, drill } from '../watch.mjs';
 
 const env = { ZALO_GROUP_BOT_TOKEN: 'tok', ZALO_OWNER_CHAT_ID: 'chat', CRON_REPORT_TOKEN: 'rep' };
 function fake(down) {
@@ -47,4 +47,13 @@ test('manual test message: sent with secrets, "off" without, log never shows the
   assert.match(f.sent[0], /Tin thử/);
   assert.equal(await sendTest({}, { fetch: f.opts(0).fetch, log: (l) => logs.push(l) }), 'off');
   assert.deepEqual(logs, ['test message: sent', 'test message: off']);
+});
+
+test('outage drill: a fake site goes down twice and comes back, through the real Zalo path; nothing is reported to the tab', async () => {
+  const f = fake(new Set());
+  const s = await drill(env, f.opts(0));
+  assert.equal(f.sent.length, 2);
+  assert.match(f.sent[0], /🔴 🧪 Diễn tập: trang giả đang ngừng/); assert.match(f.sent[1], /🟢 🧪 Diễn tập: trang giả đã chạy lại \(ngừng khoảng 10 phút/);
+  assert.equal(f.reports.length, 0); assert.deepEqual(s, {});
+  assert.deepEqual(f.logs, ['drill: down', 'drill: down', 'drill: up']);
 });

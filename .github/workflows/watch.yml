@@ -9,6 +9,10 @@ on:
         description: 'Gửi tin thử qua Zalo (kiểm tra token và id chat)'
         type: boolean
         default: false
+      drill:
+        description: 'Diễn tập sự cố: một trang giả ngừng rồi chạy lại (nhận 2 tin Zalo)'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -35,6 +39,7 @@ jobs:
           ZALO_OWNER_CHAT_ID: ${{ secrets.ZALO_OWNER_CHAT_ID }}
           CRON_REPORT_TOKEN: ${{ secrets.CRON_REPORT_TOKEN }}
           SEND_TEST: ${{ inputs.send_test == true }}
+          DRILL: ${{ inputs.drill == true }}
       - uses: actions/cache/save@v4
         if: always()
         with:

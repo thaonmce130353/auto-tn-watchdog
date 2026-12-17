@@ -31,7 +31,7 @@ async function zalo(env, fetchFn, text) {
 }
 // Báo cho tab Thông báo. Máy chủ đang ngừng thì báo "down" của nó không tới được: chỉ báo khi nó chạy lại.
 async function report(env, fetchFn, body) {
-  if (!env.CRON_REPORT_TOKEN) return;
+  if (!env.CRON_REPORT_TOKEN || body.target === 'drill') return;   // diễn tập: không ghi sự cố giả vào tab
   try { await fetchFn(REPORT_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + env.CRON_REPORT_TOKEN }, body: JSON.stringify({ ...body, source: 'github' }), signal: AbortSignal.timeout(10000) }); }
   catch (e) { /* không chặn lần chạy */ }
 }
@@ -43,9 +43,24 @@ export async function sendTest(env, { fetch: fetchFn = (u, i) => fetch(u, i), lo
   return out;
 }
 
-export async function watch(state, env, { fetch: fetchFn = (u, i) => fetch(u, i), now = () => Date.now(), log = console.log } = {}) {
+// Diễn tập sự cố (chạy tay, ô "Diễn tập sự cố"): một trang GIẢ không trả lời 2 lần liền rồi chạy lại, qua đúng đường nhắn Zalo thật:
+// chủ tool nhận tin 🔴 "đang ngừng" rồi tin 🟢 "đã chạy lại". Không đụng tới trạng thái thật, không báo vào tab Thông báo.
+export async function drill(env, { fetch: fetchFn = (u, i) => fetch(u, i), now = () => Date.now(), log = console.log } = {}) {
+  const fake = [{ id: 'drill', name: '🧪 Diễn tập: trang giả', url: 'https://drill.invalid/' }];
+  let up = false;
+  const f = (url, init) => (url === fake[0].url ? Promise.resolve({ status: up ? 200 : 503 }) : fetchFn(url, init));
   const t = now();
-  for (const x of TARGETS) {
+  let s = {};
+  s = await watch(s, env, { fetch: f, now: () => t, log, targets: fake });
+  s = await watch(s, env, { fetch: f, now: () => t + 5 * MIN, log, targets: fake });
+  up = true;
+  s = await watch(s, env, { fetch: f, now: () => t + 10 * MIN, log, targets: fake });
+  return s;
+}
+
+export async function watch(state, env, { fetch: fetchFn = (u, i) => fetch(u, i), now = () => Date.now(), log = console.log, targets = TARGETS } = {}) {
+  const t = now();
+  for (const x of targets) {
     const s = state[x.id] || { fails: 0 };
     const up = await isUp(fetchFn, x.url);
     log(x.id + ': ' + (up ? 'up' : 'down'));
@@ -76,6 +91,7 @@ if (process.argv[1] && process.argv[1].endsWith('watch.mjs')) {
   const file = process.env.STATE_FILE || 'state/watch.json';
   let state = {};
   try { state = JSON.parse(fs.readFileSync(file, 'utf8')) || {}; } catch (e) { state = {}; }
+  if (process.env.DRILL === 'true') await drill(process.env);
   if (process.env.SEND_TEST === 'true') { const out = await sendTest(process.env); if (out !== 'sent') process.exitCode = 1; }
   await watch(state, process.env);
   fs.mkdirSync(file.replace(/\/[^/]*$/, ''), { recursive: true });
