@@ -1,0 +1,36 @@
+# Mỗi 5 phút (GitHub có thể trễ 5-15 phút): xem 3 trang của Auto TN, nhắn Zalo khi ngừng / chạy lại. Kho công khai: phút chạy miễn phí.
+name: watch
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: watch
+  cancel-in-progress: false
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Trạng thái giữa các lần chạy: lấy bản gần nhất (restore-keys), lưu bản mới với khóa riêng mỗi lần chạy.
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: watch-${{ github.run_id }}
+          restore-keys: watch-
+      - run: node watch.mjs
+        env:
+          ZALO_GROUP_BOT_TOKEN: ${{ secrets.ZALO_GROUP_BOT_TOKEN }}
+          ZALO_OWNER_CHAT_ID: ${{ secrets.ZALO_OWNER_CHAT_ID }}
+          CRON_REPORT_TOKEN: ${{ secrets.CRON_REPORT_TOKEN }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state
+          key: watch-${{ github.run_id }}

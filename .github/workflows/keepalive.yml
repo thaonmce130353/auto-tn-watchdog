@@ -1,0 +1,15 @@
+# GitHub tắt lịch chạy của kho không có hoạt động 60 ngày. Mỗi tháng bật lại workflow "watch" (không cần commit).
+name: keepalive
+on:
+  schedule:
+    - cron: '17 3 1 * *'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/watch.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
